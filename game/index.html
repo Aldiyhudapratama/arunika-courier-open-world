@@ -185,7 +185,8 @@ function questTarget() {
 function interact() {
   if (state.paused || state.finished) return;
   const p = state.player, q = currentQuest();
-  if (!state.riding && dist(p, state.scooter) < 56) {
+  const atTarget = q && dist(p, questTarget()) < 78;
+  if (!state.riding && !atTarget && dist(p, state.scooter) < 56) {
     state.riding = true; toast("On the scooter. E to hop off."); return;
   }
   if (state.riding) {
@@ -386,7 +387,8 @@ function drawWorld(camX, camY) {
     drawPerson(n.x, n.y, "hsl(" + n.hue + ",55%,52%)", 1, 0, false);
     if (state.elapsed - n.saidAt < 3.4) {
       ctx.fillStyle = "rgba(255,255,255,.94)";
-      const w = ctx.measureText(n.line).width + 90;
+      ctx.font = "600 14px system-ui, sans-serif";
+      const w = ctx.measureText(n.line).width + 28;
       rr(n.x - w / 2, n.y - 78, w, 30, 10); ctx.fill();
       text(n.line, n.x, n.y - 62, 14, "#263238", "center", 600);
     }
@@ -510,9 +512,9 @@ function drawHUD() {
   // interact prompt
   const p = state.player, target = questTarget();
   let prompt = "";
-  if (!state.riding && dist(p, state.scooter) < 56) prompt = "Press E to ride";
-  else if (target && dist(p, target) < 78 && !state.riding)
+  if (target && dist(p, target) < 78 && !state.riding)
     prompt = state.carrying ? "Press E to deliver" : "Press E to pick up";
+  else if (!state.riding && dist(p, state.scooter) < 56) prompt = "Press E to ride";
   if (prompt) {
     ctx.fillStyle = "rgba(7,43,34,.88)";
     const w = 230;
@@ -565,7 +567,7 @@ function drawMinimap() {
   ctx.arc(mx + state.player.x * sx, my + state.player.y * sy, 5.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-  text(state.showMap ? "Arunika — M to close" : "© Arunika — M for full map",
+  text(state.showMap ? "Arunika — M to close" : "Arunika — M for full map",
        mx + mw / 2, my + mh + 14, 13, "#c8e6c9", "center", 600);
 }
 
