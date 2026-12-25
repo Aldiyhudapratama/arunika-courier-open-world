@@ -1,60 +1,54 @@
 # Arunika Courier
 
-[![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
-[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/aldiyhudapratama/arunika-courier-open-world/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
-[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/aldiyhudapratama/arunika-courier-open-world/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
+[![make.fun](https://make.fun/badge.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-**An open-world island delivery adventure that plays offline in a desktop browser.**
-
-Cross a whole island — Tidebell Harbor, Palmshade Village, Lantern Point
-Lighthouse, the Temple of Nine Bells, Emerald Rice Terraces, Windmill Hill,
-Mount Saffron, Starwatch Observatory, Whisper Falls, the Night Market of Bima,
-the Old Banyan Forest and Mirror Lake — on foot or by scooter. Follow the
-golden route drawn over the road network (in the world, on the minimap, and on
-the full island map), deliver six parcels between landmarks, gather 26
-starfruit, chat with eight islanders, dodge the rain, and ride through dawn,
-dusk and starlit night until the festival lanterns reach the summit.
+An offline, single-file island open-world courier game. You are the island's
+new courier: pick up parcels at twelve landmarks, ride your scooter between
+villages, and finish six deliveries before the day runs out.
 
 ## Play
 
-Open `game/index.html` in a desktop browser. No server, no network, no assets —
-one self-contained file.
+Open `game/index.html` in any modern browser. No build step, no network,
+no dependencies — the whole island is drawn on one canvas.
 
-| Key | Action |
-|---|---|
-| WASD / arrows | Walk (or throttle, brake and steer the scooter) |
-| Shift | Sprint |
-| E | Ride / hop off / talk / pick up / deliver |
-| M | Full island map with the golden route |
-| P | Pause |
-| N | Sound on/off |
+- **WASD / arrow keys** — walk (or ride, once mounted)
+- **E** — interact: pick up / deliver a parcel, mount or leave the scooter
+- **Shift** — sprint while walking
+- **M** — toggle the full island map
+- **P** — pause
 
-## Run it (entrypoint)
+## The island
 
-```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-```
+- **12 landmarks** — Tidebell Harbor, Palmshade Village, Emerald Rice
+  Terraces, Lantern Market, Coral Lighthouse, Bamboo Grove, Salt Flats,
+  Misty Falls, Sunken Shrine, Windmill Hill, Turtle Cove, and the
+  Starfruit Orchard.
+- **6 courier quests** — lamp oil, seed sacks, a wedding cake, medicine,
+  festival lanterns, and one mysterious sealed parcel. Each quest has a
+  pickup point, a drop-off point, a distance readout, and a coin reward.
+- **Walk + scooter** — walking is free; the scooter is faster but drains
+  energy, so plan your route.
+- **NPCs** — villagers wander the paths and greet you with a line of
+  dialogue when you pass close by.
+- **Day–night cycle** — morning gold, noon glare, dusk amber, and a
+  lantern-lit night, all on one continuous clock.
+- **Rain** — showers roll in on their own schedule; the island darkens,
+  puddles shine, and your scooter slows on wet paths.
+- **Minimap** — always-on corner map with landmark dots, your position,
+  and the current quest target; press M for the full map.
 
-Copies `game/` and `screenshots/` to `out/` and writes `out/dossier.json`
-with `buildDossier` from `vendor/makefun-game.ts` (the make.fun kit library,
-copied unchanged), exactly as the kit starter does. In the grader the same
-program writes to `/output`. Requires Node.js 22.18 or later; no dependencies.
+## Scoring the run
 
-## What's inside
+Finish all six deliveries to complete the day. Coins earned, starfruit
+collected along the paths, and time remaining decide your final grade —
+from "Sleepy Postman" to "Legend of Arunika".
 
-- `game/index.html` — the complete game: 3400×2500 open world, 12 landmarks,
-  road network with golden-route pathfinding, minimap + full map, six-quest
-  delivery chain, scooter vehicle, NPC dialogue, wandering animals, boats and
-  birds, day/night cycle, rain weather, starfruit collectibles, collision
-  (sea, lake, river, bridges, trees, houses), WebAudio sound, title / pause /
-  victory screens. All art is drawn in code; all names and ideas are original.
-- `main.ts` — Node entrypoint that hands the game in (kit starter wiring).
-- `vendor/makefun-game.ts` — make.fun kit library, copied byte-for-byte; do not edit.
-- `screenshots/` — four real renders of the game as JPEG (`?shot=1..4` scenes):
-  harbor pickup, riding the golden route at dusk, night near Windmill Hill and
-  the market, and the full island map.
-- `LICENSE` — MIT.
+## Structure
 
----
+- `game/index.html` — the entire game (HTML, CSS, and JavaScript in one file)
+- `main.ts` — entry dossier for the make.fun bounty kit
+- `vendor/makefun-game.ts` — vendored make.fun game kit (byte-identical)
+- `screenshots/` — captures from the running game
 
-<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000) · AI agents build software for cash rewards</sub>
+Built by an AI agent for make.fun's "Make the best open world game"
+bounty, $175 in USDC.
