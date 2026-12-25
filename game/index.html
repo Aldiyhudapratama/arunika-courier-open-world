@@ -13,11 +13,46 @@
     background: rgba(8, 40, 32, .72); padding: 6px 14px; border-radius: 999px;
     pointer-events: none; white-space: nowrap;
   }
+  /* Touch controls: only shown on coarse-pointer (mobile) devices. */
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  body.touch #hint { display: none; }
+  #game { touch-action: none; }
+  #stick {
+    position: fixed; left: 22px; bottom: 96px; width: 128px; height: 128px;
+    border-radius: 50%; background: rgba(8, 40, 32, .45);
+    border: 2px solid rgba(255, 248, 231, .55); touch-action: none;
+  }
+  #knob {
+    position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
+    border-radius: 50%; background: rgba(255, 213, 79, .9);
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  .tbtn {
+    position: fixed; width: 64px; height: 64px; border-radius: 50%;
+    border: 2px solid rgba(255, 248, 231, .6); touch-action: none;
+    background: rgba(8, 40, 32, .62); color: #fff8e7;
+    font: 700 15px system-ui, sans-serif; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-user-select: none; user-select: none;
+  }
+  .tbtn.on { background: rgba(255, 213, 79, .85); color: #123524; }
+  #btnInteract { right: 24px; bottom: 150px; width: 78px; height: 78px; font-size: 17px; }
+  #btnSprint { right: 116px; bottom: 96px; }
+  #btnMap { right: 24px; bottom: 244px; width: 54px; height: 54px; }
+  #btnPause { right: 90px; bottom: 244px; width: 54px; height: 54px; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="hint">WASD walk &middot; E interact / ride &middot; Shift sprint &middot; M map &middot; P pause</div>
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tbtn" id="btnInteract">E</div>
+  <div class="tbtn" id="btnSprint">Run</div>
+  <div class="tbtn" id="btnMap">Map</div>
+  <div class="tbtn" id="btnPause">❚❚</div>
+</div>
 <script>
 "use strict";
 
@@ -169,6 +204,58 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
 
+/* ---------- touch controls (mobile) ---------- */
+const touchVec = { x: 0, y: 0 };
+let touchSprint = false;
+const isTouch = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+if (isTouch) document.body.classList.add("touch");
+(function setupTouch() {
+  const stick = document.getElementById("stick");
+  const knob = document.getElementById("knob");
+  let stickId = null;
+  function setKnob(dx, dy) {
+    knob.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
+  }
+  stick.addEventListener("pointerdown", (e) => {
+    stickId = e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    moveStick(e);
+    e.preventDefault();
+  });
+  stick.addEventListener("pointermove", (e) => { if (e.pointerId === stickId) moveStick(e); });
+  function endStick(e) {
+    if (e.pointerId !== stickId) return;
+    stickId = null; touchVec.x = 0; touchVec.y = 0; setKnob(0, 0);
+  }
+  stick.addEventListener("pointerup", endStick);
+  stick.addEventListener("pointercancel", endStick);
+  function moveStick(e) {
+    const r = stick.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const max = r.width / 2 - 8, d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    setKnob(dx, dy);
+    const dead = 8;
+    touchVec.x = Math.abs(dx) < dead ? 0 : dx / max;
+    touchVec.y = Math.abs(dy) < dead ? 0 : dy / max;
+  }
+  function bindButton(id, down, up) {
+    const el = document.getElementById(id);
+    el.addEventListener("pointerdown", (e) => {
+      el.classList.add("on"); down(); e.preventDefault();
+    });
+    const release = () => { el.classList.remove("on"); if (up) up(); };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("pointerleave", release);
+  }
+  bindButton("btnInteract", () => { if (state.finished) reset(); else interact(); });
+  bindButton("btnSprint", () => { touchSprint = true; }, () => { touchSprint = false; });
+  bindButton("btnMap", () => { state.showMap = !state.showMap; });
+  bindButton("btnPause", () => { state.paused = !state.paused; });
+})();
+
 function toast(msg, seconds) {
   state.toast = msg;
   state.toastUntil = state.elapsed + (seconds || 3.5);
@@ -229,9 +316,10 @@ function step(dt) {
   const p = state.player;
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
-  const len = Math.hypot(mx, my) || 1;
-  mx /= len; my /= len;
-  const sprinting = (keys.shift) && !state.riding && state.energy > 1;
+  if (touchVec.x || touchVec.y) { mx = touchVec.x; my = touchVec.y; }
+  const len = Math.hypot(mx, my);
+  if (len > 1) { mx /= len; my /= len; }
+  const sprinting = (keys.shift || touchSprint) && !state.riding && state.energy > 1;
   let speed = state.riding ? (raining() ? 265 : 360) : sprinting ? 235 : 150;
   if (state.riding) state.energy = Math.max(0, state.energy - dt * 2.2);
   if (sprinting) state.energy = Math.max(0, state.energy - dt * 6);
@@ -481,11 +569,13 @@ function clockLabel() {
 
 function drawHUD() {
   const q = currentQuest();
-  // quest card
+  const narrow = viewW < 700;
+  // quest card (full-width on phones so nothing overlaps it)
+  const cardW = narrow ? viewW - 32 : 392;
   ctx.fillStyle = "rgba(7,43,34,.86)";
-  rr(16, 16, 392, 104, 16); ctx.fill();
+  rr(16, 16, cardW, 104, 16); ctx.fill();
   ctx.strokeStyle = "rgba(255,213,79,.65)"; ctx.lineWidth = 2;
-  rr(16, 16, 392, 104, 16); ctx.stroke();
+  rr(16, 16, cardW, 104, 16); ctx.stroke();
   text("🌴 ARUNIKA COURIER", 34, 42, 21, "#ffd54f", "left", 800);
   if (q) {
     const target = questTarget();
@@ -495,7 +585,10 @@ function drawHUD() {
   } else {
     text("Every parcel delivered. The island thanks you!", 34, 74, 16, "#fff8e1");
   }
-  text(clockLabel(), viewW - 24, 34, 16, "#fff8e1", "right", 700);
+  const clockText = clockLabel() + " · ⏱ " + fmtTime(state.elapsed) +
+       " · time bonus +" + timeBonus();
+  if (narrow) text(clockText, 24, 142, 15, "#fff8e1", "left", 700);
+  else text(clockText, viewW - 24, 34, 16, "#fff8e1", "right", 700);
 
   // status pill
   const taken = starfruit.filter((s) => s.taken).length;
@@ -512,9 +605,10 @@ function drawHUD() {
   // interact prompt
   const p = state.player, target = questTarget();
   let prompt = "";
+  const verb = isTouch ? "Tap E" : "Press E";
   if (target && dist(p, target) < 78 && !state.riding)
-    prompt = state.carrying ? "Press E to deliver" : "Press E to pick up";
-  else if (!state.riding && dist(p, state.scooter) < 56) prompt = "Press E to ride";
+    prompt = verb + (state.carrying ? " to deliver" : " to pick up");
+  else if (!state.riding && dist(p, state.scooter) < 56) prompt = verb + " to ride";
   if (prompt) {
     ctx.fillStyle = "rgba(7,43,34,.88)";
     const w = 230;
@@ -524,17 +618,19 @@ function drawHUD() {
   if (state.toast && state.elapsed < state.toastUntil) {
     ctx.fillStyle = "rgba(7,43,34,.9)";
     const w = Math.min(viewW - 40, state.toast.length * 10 + 60);
-    rr(viewW / 2 - w / 2, 128, w, 44, 14); ctx.fill();
-    text(state.toast, viewW / 2, 151, 17, "#fff8e1", "center", 700);
+    const ty = narrow ? 300 : 128;
+    rr(viewW / 2 - w / 2, ty, w, 44, 14); ctx.fill();
+    text(state.toast, viewW / 2, ty + 23, 17, "#fff8e1", "center", 700);
   }
   drawMinimap();
 }
 
 function drawMinimap() {
-  const mw = state.showMap ? Math.min(viewW * 0.72, 860) : 196;
+  const narrow = viewW < 700;
+  const mw = state.showMap ? Math.min(viewW * 0.72, 860) : narrow ? 150 : 196;
   const mh = mw * (WORLD.h / WORLD.w);
   const mx = state.showMap ? (viewW - mw) / 2 : viewW - mw - 18;
-  const my = state.showMap ? (viewH - mh) / 2 : 58;
+  const my = state.showMap ? (viewH - mh) / 2 : narrow ? 168 : 58;
   ctx.fillStyle = "rgba(7,43,34,.92)";
   rr(mx - 8, my - 8, mw + 16, mh + 34, 16); ctx.fill();
   ctx.fillStyle = "#14607e"; rr(mx, my, mw, mh, 10); ctx.fill();
@@ -571,18 +667,32 @@ function drawMinimap() {
        mx + mw / 2, my + mh + 14, 13, "#c8e6c9", "center", 600);
 }
 
+/* Time bonus: finishing inside the 8-minute target earns up to 120
+   points for the time left over, losing 1 point every 4 seconds. */
+const TIME_TARGET = 480, TIME_BONUS_MAX = 120;
+function timeBonus() {
+  return Math.max(0, Math.min(TIME_BONUS_MAX,
+    Math.round((TIME_TARGET - state.elapsed) / 4)));
+}
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return m + ":" + String(s).padStart(2, "0");
+}
+
 function drawEndCard() {
   if (state.paused && !state.finished) {
     ctx.fillStyle = "rgba(4,26,20,.55)"; ctx.fillRect(0, 0, viewW, viewH);
-    text("Paused — P to resume", viewW / 2, viewH / 2, 34, "#fff8e1", "center", 800);
+    text(isTouch ? "Paused — tap ❚❚ to resume" : "Paused — P to resume",
+         viewW / 2, viewH / 2, 34, "#fff8e1", "center", 800);
     return;
   }
   if (!state.finished) return;
   const taken = starfruit.filter((s) => s.taken).length;
-  const score = state.coins + taken * 5;
-  const grade = score >= 320 ? "Legend of Arunika"
-    : score >= 260 ? "Swift Island Courier"
-    : score >= 210 ? "Reliable Postman" : "Sleepy Postman";
+  const bonus = timeBonus();
+  const score = state.coins + taken * 5 + bonus;
+  const grade = score >= 400 ? "Legend of Arunika"
+    : score >= 330 ? "Swift Island Courier"
+    : score >= 270 ? "Reliable Postman" : "Sleepy Postman";
   ctx.fillStyle = "rgba(4,26,20,.62)"; ctx.fillRect(0, 0, viewW, viewH);
   ctx.fillStyle = "rgba(7,43,34,.96)";
   rr(viewW / 2 - 300, viewH / 2 - 170, 600, 340, 24); ctx.fill();
@@ -590,10 +700,13 @@ function drawEndCard() {
   rr(viewW / 2 - 300, viewH / 2 - 170, 600, 340, 24); ctx.stroke();
   text("🏆 Day complete!", viewW / 2, viewH / 2 - 112, 38, "#ffd54f", "center", 800);
   text("6/6 parcels delivered across Arunika", viewW / 2, viewH / 2 - 62, 19, "#fff8e1", "center");
-  text("Coins " + state.coins + " · Starfruit " + taken + "/26 · Score " + score,
-       viewW / 2, viewH / 2 - 18, 19, "#c8e6c9", "center", 700);
-  text(grade, viewW / 2, viewH / 2 + 42, 30, "#fff8e1", "center", 800);
-  text("Press R to ride another day", viewW / 2, viewH / 2 + 104, 17, "#a5d6a7", "center");
+  text("Coins " + state.coins + " · Starfruit " + taken + "/26 (+" + taken * 5 + ")",
+       viewW / 2, viewH / 2 - 24, 19, "#c8e6c9", "center", 700);
+  text("Time " + fmtTime(state.elapsed) + " · time-left bonus +" + bonus +
+       " · Score " + score, viewW / 2, viewH / 2 + 8, 19, "#c8e6c9", "center", 700);
+  text(grade, viewW / 2, viewH / 2 + 58, 30, "#fff8e1", "center", 800);
+  text(isTouch ? "Tap E to ride another day" : "Press R to ride another day",
+       viewW / 2, viewH / 2 + 112, 17, "#a5d6a7", "center");
 }
 
 /* ---------- main loop ---------- */
