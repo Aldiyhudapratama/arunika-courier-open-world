@@ -41,11 +41,13 @@
   #btnMap { right: 22px; bottom: 238px; width: 54px; height: 54px; }
   #btnPause { right: 88px; bottom: 238px; width: 54px; height: 54px; }
   #btnJournal { right: 22px; bottom: 304px; width: 54px; height: 54px; font-size: 12px; }
+  #btnMusic { right: 88px; bottom: 304px; width: 54px; height: 54px; font-size: 18px; }
+  #btnTrack { right: 22px; bottom: 370px; width: 54px; height: 54px; font-size: 11px; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="hint">WASD ride &middot; E interact/talk &middot; F safe road / shortcut &middot; Click waypoint &middot; M map &middot; J journal &middot; T time &middot; P pause</div>
+<div id="hint">WASD ride &middot; E interact/talk &middot; F safe road / shortcut &middot; Click waypoint &middot; Q wind &middot; Space glide &middot; C cook &middot; B signpost &middot; L shrine &middot; V photo wildlife &middot; M map &middot; J journal &middot; Y pet Miso &middot; P Post feed &middot; U depot &middot; K paint &middot; R race &middot; N fish &middot; O music &middot; I track</div>
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
   <div class="tbtn" id="btnInteract">E</div>
@@ -53,14 +55,18 @@
   <div class="tbtn" id="btnMap">Map</div>
   <div class="tbtn" id="btnPause">&#10074;&#10074;</div>
   <div class="tbtn" id="btnJournal">Journal</div>
+  <div class="tbtn" id="btnMusic">&#9834;</div>
+  <div class="tbtn" id="btnTrack">Track</div>
 </div>
 <!-- Arunika Courier: one island open world, split by job.
      world.js    island geography, landmarks, terrain, scenery
      quests.js   courier quests, route choice, discovery sites
      player.js   game state, input (keyboard/mouse/touch), movement, interaction
-     audio.js    procedural WebAudio sounds, no audio files
+     audio.js    procedural WebAudio sounds + adaptive island soundtrack (O music, I track), no audio files
      render.js   sky/horizon, terrain, landmark structures, characters, weather
      hud.js      quest card, route chip, minimap, full island map, end card
+     features5.js companion cat, Post feed, lost parcels, depot, paint, festival, race, fishing
+     features.js guiding wind, glider, cooking, reputation, events, wildlife, shrines, signposts
      main.js     camera, day clock, NPCs, starfall events, main loop -->
 <script src="js/world.js"></script>
 <script src="js/quests.js"></script>
@@ -68,6 +74,8 @@
 <script src="js/audio.js"></script>
 <script src="js/render.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/features.js"></script>
+<script src="js/features5.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

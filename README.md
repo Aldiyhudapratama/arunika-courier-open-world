@@ -8,7 +8,18 @@ An offline island open-world courier game in an oblique 2.5D view: a layered
 horizon with distant landmarks, a river with bridges, rice terraces, a lake,
 forest belts and salt pans. You are Arunika's new courier — pick up parcels at
 twelve landmarks, walk or ride your scooter between villages, choose your
-route, and finish six deliveries before the day runs out.
+route, and finish six deliveries before the day runs out. Trending open-world systems,
+adapted original: a guiding wind, kite-glider with updrafts, cooking buffs,
+courier reputation, dynamic help events, a wildlife photo catalog,
+visit-to-unlock shrine fast-travel, and buildable signposts that earn likes.
+v5 adds best-of systems from big open worlds, adapted original: Miso the
+companion courier cat who meows near lost parcels, the Arunika Post social
+feed with likes, lost parcels to return, a depot base you upgrade at the
+harbor, scooter repainting, a kite festival, an 8-gate checkpoint race,
+and a fishing timing minigame. An adaptive procedural soundtrack
+(no audio files) follows the island day — Island Morning, Market
+Groove, Golden Hour, Lantern Night and a Rainy Ride mood, a touch
+faster while riding fast.
 
 ## Play
 
@@ -19,9 +30,10 @@ one canvas from the files under `game/js/`.
 - **WASD / arrow keys** — walk (or ride, once mounted); **Shift** sprints
 - **E** — interact: pick up / deliver a parcel, mount or leave the scooter, talk to villagers (they hint where hidden places sparkle)
 - **F** — route choice: golden safe road vs magenta risky shortcut
+- **Q** guiding wind · **Space** kite-glider (updrafts at falls/windmill/lighthouse) · **C** cook a buff meal · **B** build a signpost · **L** shrine fast-travel · **V** photograph wildlife
 - **Mouse click** — set a waypoint flag and auto-travel; **wheel** zooms;
   hovering a landmark names it
-- **M** — full island map · **J** — courier journal · **T** — skip +2 hours (see dusk/night) · **H** — photo mode (hide HUD) · **P** — pause · **N** — sound on/off
+- **M** — full island map · **J** — courier journal · **T** — skip +2 hours (see dusk/night) · **H** — photo mode (hide HUD) · **P** — pause · **N** — sound on/off · **O** — music on/off · **I** — soundtrack track
 - **Gamepad** — left stick rides, A interact, X route, Y map, Back journal, Start pause
 
 ## The island
@@ -49,7 +61,8 @@ one canvas from the files under `game/js/`.
 - **Living world** — 10 named NPC villagers you can talk to for hints, a full day-night
   cycle (golden morning, dusk amber, lantern-lit night, headlight cone),
   scheduled rain that slows the scooter, drifting cloud shadows, procedural
-  WebAudio chimes and engine hum (no audio files).
+  WebAudio chimes, engine hum and an adaptive island soundtrack
+  that changes with time of day and rain (no audio files).
 - **Map that matches the world** — minimap and full map draw the same river,
   lake, forests, terraces, salt pans and roads as the ground, plus both
   routes, found discoveries and your position.
@@ -70,7 +83,7 @@ deliveries between random landmarks.
 - `game/js/world.js` — island geography, 12 landmarks, roads, terrain, scenery
 - `game/js/quests.js` — 6 quests, route-choice math (Dijkstra), 8 discoveries
 - `game/js/player.js` — state, keyboard/mouse/touch input, movement, interaction
-- `game/js/audio.js` — procedural WebAudio sounds
+- `game/js/audio.js` — procedural WebAudio sounds + adaptive soundtrack
 - `game/js/render.js` — horizon/sky, terrain, landmark structures, characters, weather
 - `game/js/hud.js` — quest card, route chip, minimap, full map, end card
 - `game/js/main.js` — camera with lookahead, day clock, NPCs, starfall, main loop
@@ -80,3 +93,6 @@ deliveries between random landmarks.
 
 Built by an AI agent for make.fun's "Make the best open world game"
 bounty, $175 in USDC.
+
+- **Y** pet Miso · **P** Arunika Post feed · **U** upgrade depot (harbor) · **K** repaint scooter · **R** checkpoint race · **N** fish near water
+- **O** music on/off · **I** cycle soundtrack track (Auto adaptive → Island Morning → Market Groove → Lantern Night); touch ♪/Track buttons on mobile. Music ducks while paused or reading the journal, and your choice is remembered.
