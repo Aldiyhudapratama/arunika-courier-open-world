@@ -700,71 +700,223 @@ function drawLandmarkLabel(lm) {
   text(label, s.x, s.y + 39, 15, "#23402e", "center", 700);
 }
 
-/* ---------- people & scooter ---------- */
+/* ---------- people & scooter: volumetric 3D-style sprites ----------
+   Canvas 2.5D, but every figure is built like a small 3D model:
+   spherical shaded heads, cylindrical torso shading, extruded boxes
+   (backpack / delivery box with top+side+front faces), capsule limbs
+   with joints, soft contact shadows and a flowing courier scarf. */
+function capsule(x1, y1, x2, y2, w, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function ball(x, y, r, light, mid, dark) {
+  const g = ctx.createRadialGradient(x - r * .38, y - r * .42, r * .12, x, y, r * 1.08);
+  g.addColorStop(0, light); g.addColorStop(.55, mid); g.addColorStop(1, dark);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function box3d(x, y, w, h, d, front, top, side) {
+  ctx.fillStyle = side;   // right face
+  ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w + d, y - d * .62);
+  ctx.lineTo(x + w + d, y + h - d * .62); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = top;    // top face
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d, y - d * .62);
+  ctx.lineTo(x + w + d, y - d * .62); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = front; rr(x, y, w, h, Math.min(4, w * .18)); ctx.fill();
+}
 function drawPerson(x, y, shirt, face, phase, isPlayer, name) {
-  const s = project(x, y), z = state.zoom * (isPlayer ? 1.3 : 1.08);
-  const bob = Math.abs(Math.sin(phase)) * 3.4 * z;
-  shadow(s.x, s.y + 26 * z, 16 * z);
-  ctx.strokeStyle = "#37474f"; ctx.lineWidth = 6.5 * z; ctx.lineCap = "round";
-  const swing = Math.sin(phase) * 10 * z;
-  ctx.beginPath(); ctx.moveTo(s.x, s.y + 6 * z - bob); ctx.lineTo(s.x - 7 * z + swing, s.y + 25 * z); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(s.x, s.y + 6 * z - bob); ctx.lineTo(s.x + 7 * z - swing, s.y + 25 * z); ctx.stroke();
-  ctx.fillStyle = shirt;
-  rr(s.x - 12 * z, s.y - 20 * z - bob, 24 * z, 29 * z, 9 * z); ctx.fill();
-  ctx.strokeStyle = shirt; ctx.lineWidth = 6 * z;
-  ctx.beginPath(); ctx.moveTo(s.x - 11 * z, s.y - 14 * z - bob);
-  ctx.lineTo(s.x - 17 * z - swing * 0.6, s.y + 4 * z - bob); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(s.x + 11 * z, s.y - 14 * z - bob);
-  ctx.lineTo(s.x + 17 * z + swing * 0.6, s.y + 4 * z - bob); ctx.stroke();
-  ctx.fillStyle = "#f2c79b";
-  ctx.beginPath(); ctx.arc(s.x, s.y - 32 * z - bob, 12 * z, 0, Math.PI * 2); ctx.fill();
+  const s = project(x, y), z = state.zoom * (isPlayer ? 1.58 : 1.2);
+  const riding = isPlayer && state.riding;
+  const moving = Math.abs(Math.sin(phase)) > .02 && phase !== 0;
+  const bob = moving ? Math.abs(Math.sin(phase)) * 3.2 * z : Math.sin(state.elapsed * 2 + x) * .7 * z;
+  const swing = Math.sin(phase) * 11 * z, f = face >= 0 ? 1 : -1;
+  shadow(s.x, s.y + 27 * z, (isPlayer ? 19 : 16) * z);
+  /* flowing scarf behind the courier */
   if (isPlayer) {
-    ctx.fillStyle = "#c62828";
-    ctx.beginPath(); ctx.arc(s.x, s.y - 36 * z - bob, 12.5 * z, Math.PI, Math.PI * 2); ctx.fill();
-    ctx.fillRect(s.x + (face > 0 ? 2 : -17) * z, s.y - 38 * z - bob, 15 * z, 4.5 * z);
-    ctx.fillStyle = "#ffd54f";  // courier satchel
-    rr(s.x - 16 * z, s.y - 8 * z - bob, 13 * z, 15 * z, 4 * z); ctx.fill();
-  } else {
-    ctx.fillStyle = "#4e342e";
-    ctx.beginPath(); ctx.arc(s.x, s.y - 36 * z - bob, 12 * z, Math.PI, Math.PI * 2); ctx.fill();
+    const w1 = Math.sin(state.elapsed * 6) * 4 * z, w2 = Math.cos(state.elapsed * 5.2) * 5 * z;
+    ctx.fillStyle = "#00897b";
+    ctx.beginPath();
+    ctx.moveTo(s.x - 4 * f * z, s.y - 23 * z - bob);
+    ctx.quadraticCurveTo(s.x - 24 * f * z, s.y - 20 * z - bob + w1,
+                         s.x - 34 * f * z, s.y - 8 * z - bob + w2);
+    ctx.quadraticCurveTo(s.x - 20 * f * z, s.y - 12 * z - bob + w1,
+                         s.x - 3 * f * z, s.y - 15 * z - bob);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffd54f";
+    ctx.beginPath(); ctx.arc(s.x - 33 * f * z, s.y - 8 * z - bob + w2, 3 * z, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = "#263238";
-  ctx.beginPath(); ctx.arc(s.x + 4.5 * face * z, s.y - 32 * z - bob, 2 * z, 0, Math.PI * 2); ctx.fill();
+  /* legs: thigh + shin capsules, 3D shoes */
+  for (const side of [-1, 1]) {
+    const hipX = s.x + side * 6 * z, hipY = s.y + 4 * z - bob;
+    const footX = riding ? s.x + (10 + side * 3) * f * z
+                         : s.x + side * 7 * z + (side < 0 ? swing : -swing);
+    const footY = riding ? s.y + 19 * z
+                         : s.y + 25 * z - (moving ? Math.max(0, Math.sin(phase + (side < 0 ? 0 : Math.PI))) * 4 * z : 0);
+    const kneeX = riding ? s.x + 12 * f * z : (hipX + footX) / 2 + 3 * f * z;
+    const kneeY = riding ? s.y + 8 * z - bob : (hipY + footY) / 2;
+    capsule(hipX, hipY, kneeX, kneeY, 8.5 * z, side < 0 ? "#2f4356" : "#3d5a73");
+    capsule(kneeX, kneeY, footX, footY - 2 * z, 7 * z, side < 0 ? "#26384a" : "#33506a");
+    box3d(footX - 5 * z, footY - 4 * z, 12 * z, 5.5 * z, 3.5 * z,
+          isPlayer ? "#c62828" : "#4e342e", isPlayer ? "#ef5350" : "#6d4c41",
+          isPlayer ? "#8e1414" : "#3e2723");
+    ctx.fillStyle = "#fff8e1"; ctx.fillRect(footX - 5 * z, footY + .5 * z, 12 * z, 1.6 * z);
+  }
+  /* extruded courier backpack behind torso */
+  if (isPlayer)
+    box3d(s.x - 19 * z, s.y - 19 * z - bob, 15 * z, 24 * z, 6 * z,
+          "#ffb300", "#ffd54f", "#c17900");
+  /* torso: cylindrical shading over the shirt colour */
+  const tg = ctx.createLinearGradient(s.x - 13 * z, 0, s.x + 13 * z, 0);
+  tg.addColorStop(0, "rgba(255,255,255,.42)"); tg.addColorStop(.32, "rgba(255,255,255,0)");
+  tg.addColorStop(.78, "rgba(0,0,0,.10)"); tg.addColorStop(1, "rgba(0,0,0,.34)");
+  ctx.fillStyle = shirt;
+  ctx.beginPath();
+  ctx.moveTo(s.x - 11 * z, s.y - 22 * z - bob);
+  ctx.quadraticCurveTo(s.x, s.y - 27 * z - bob, s.x + 11 * z, s.y - 22 * z - bob);
+  ctx.lineTo(s.x + 12.5 * z, s.y + 6 * z - bob);
+  ctx.quadraticCurveTo(s.x, s.y + 10 * z - bob, s.x - 12.5 * z, s.y + 6 * z - bob);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = tg; ctx.fill();
+  ctx.strokeStyle = "rgba(38,50,56,.35)"; ctx.lineWidth = 1.2 * z; ctx.stroke();
+  ctx.fillStyle = "rgba(255,248,225,.9)";               // reflective stripe
+  ctx.fillRect(s.x - 12 * z, s.y - 3 * z - bob, 24 * z, 3.4 * z);
+  ctx.strokeStyle = "rgba(38,50,56,.5)"; ctx.lineWidth = 1.6 * z;  // zipper
+  ctx.beginPath(); ctx.moveTo(s.x + 2 * f * z, s.y - 21 * z - bob);
+  ctx.lineTo(s.x + 2 * f * z, s.y + 6 * z - bob); ctx.stroke();
+  ctx.fillStyle = "#263238";                            // belt + buckle
+  ctx.fillRect(s.x - 12.5 * z, s.y + 4.5 * z - bob, 25 * z, 4 * z);
+  ctx.fillStyle = "#ffd54f"; rr(s.x - 3 * z, s.y + 4.8 * z - bob, 6 * z, 3.4 * z, 1.4 * z); ctx.fill();
+  /* arms: sleeve + forearm + sphere hands */
+  for (const side of [-1, 1]) {
+    const shX = s.x + side * 11 * z, shY = s.y - 18 * z - bob;
+    const handX = riding ? s.x + (19 + side * 2.5) * f * z
+                         : s.x + side * 17 * z + (side < 0 ? -swing * .55 : swing * .55);
+    const handY = riding ? s.y - 7 * z - bob : s.y + 3 * z - bob;
+    const elX = (shX + handX) / 2 + side * 3 * z, elY = (shY + handY) / 2;
+    capsule(shX, shY, elX, elY, 8 * z, shirt);
+    capsule(elX, elY, handX, handY, 6.4 * z, "#e8b58a");
+    ball(handX, handY, 4.2 * z, "#ffe0bd", "#f2c79b", "#c98d5f");
+  }
+  /* head: shaded sphere, ears, full face */
+  const hy = s.y - 34 * z - bob;
+  ball(s.x - 11.5 * z, hy + 1 * z, 3.6 * z, "#ffe0bd", "#f2c79b", "#c98d5f");
+  ball(s.x + 11.5 * z, hy + 1 * z, 3.6 * z, "#ffe0bd", "#f2c79b", "#c98d5f");
+  ball(s.x, hy, 12.5 * z, "#ffe7c4", "#f2c79b", "#cf9668");
+  ctx.fillStyle = "rgba(255,138,128,.45)";              // cheeks
+  ctx.beginPath(); ctx.ellipse(s.x - 7 * z, hy + 4.5 * z, 3.4 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(s.x + 8 * z, hy + 4.5 * z, 3.4 * z, 2.2 * z, 0, 0, Math.PI * 2); ctx.fill();
+  for (const side of [-1, 1]) {                          // eyes
+    const ex = s.x + (side * 4.6 + 1.6 * f) * z;
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.ellipse(ex, hy + .5 * z, 2.7 * z, 3.3 * z, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#263238";
+    ctx.beginPath(); ctx.arc(ex + .8 * f * z, hy + .8 * z, 1.65 * z, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(ex + .2 * z, hy - .4 * z, .65 * z, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 1.5 * z; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(ex - 2.6 * z, hy - 4.6 * z);
+    ctx.quadraticCurveTo(ex, hy - 6 * z, ex + 2.6 * z, hy - 4.6 * z); ctx.stroke();
+  }
+  ctx.strokeStyle = "#c98d5f"; ctx.lineWidth = 1.4 * z;  // nose + smile
+  ctx.beginPath(); ctx.moveTo(s.x + 1.8 * f * z, hy + 2 * z);
+  ctx.lineTo(s.x + 3 * f * z, hy + 5 * z); ctx.stroke();
+  ctx.strokeStyle = "#8d4e3a"; ctx.lineWidth = 1.8 * z;
+  ctx.beginPath(); ctx.arc(s.x + 1.4 * f * z, hy + 5.4 * z, 4.4 * z, .25, Math.PI - .6); ctx.stroke();
+  if (isPlayer) {                                        // glossy courier helmet
+    const hg = ctx.createRadialGradient(s.x - 5 * z, hy - 13 * z, 2 * z, s.x, hy - 6 * z, 17 * z);
+    hg.addColorStop(0, "#ff8a80"); hg.addColorStop(.45, "#e53935"); hg.addColorStop(1, "#8e1414");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(s.x, hy - 3.5 * z, 13.4 * z, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    ctx.fillStyle = "#b71c1c";
+    ctx.beginPath(); ctx.ellipse(s.x + 7 * f * z, hy - 6.5 * z, 11 * z, 3 * z, .12 * f, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.75)";
+    ctx.beginPath(); ctx.ellipse(s.x - 5.5 * z, hy - 13 * z, 4.6 * z, 2 * z, -.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffd54f";                           // helmet badge
+    ctx.beginPath(); ctx.arc(s.x + 1 * f * z, hy - 11 * z, 3 * z, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#37474f"; ctx.lineWidth = 2 * z;  // chin strap
+    ctx.beginPath(); ctx.moveTo(s.x - 11 * z, hy - 5 * z);
+    ctx.quadraticCurveTo(s.x, hy + 13 * z, s.x + 11 * z, hy - 5 * z); ctx.stroke();
+  } else {                                               // NPC hair dome
+    const hg = ctx.createRadialGradient(s.x - 5 * z, hy - 13 * z, 2 * z, s.x, hy - 6 * z, 16 * z);
+    hg.addColorStop(0, "#8d6e63"); hg.addColorStop(.55, "#4e342e"); hg.addColorStop(1, "#2d1b16");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(s.x, hy - 3 * z, 13 * z, Math.PI * 1.04, Math.PI * 1.96); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s.x - 10 * z, hy - 1 * z, 3.4 * z, 7 * z, .15, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s.x + 10 * z, hy - 1 * z, 3.4 * z, 7 * z, -.15, 0, Math.PI * 2); ctx.fill();
+  }
   if (name) {
     ctx.font = "700 12px system-ui, sans-serif";
     const w = ctx.measureText(name).width + 14;
     ctx.fillStyle = "rgba(8,40,32,.78)";
-    rr(s.x - w / 2, s.y - 66 * z - bob, w, 19, 9); ctx.fill();
-    text(name, s.x, s.y - 56 * z - bob, 12, "#fff8e1", "center", 700);
+    rr(s.x - w / 2, s.y - 72 * z - bob, w, 19, 9); ctx.fill();
+    text(name, s.x, s.y - 62 * z - bob, 12, "#fff8e1", "center", 700);
   }
 }
+const SCOOTER_PAINT = ["#ef5350", "#26a69a", "#fdd835", "#8e24aa", "#42a5f5", "#66bb6a"];
 function drawScooter(x, y, angle) {
   const s = project(x, y), z = state.zoom;
+  const paint = SCOOTER_PAINT[(state.v5 && state.v5.colorIdx) || 0];
   ctx.save();
-  ctx.translate(s.x, s.y + 10 * z);
-  ctx.rotate(Math.atan2(Math.sin(angle) * Y_SQUASH, Math.cos(angle)));
-  ctx.scale(z * 1.28, z * 1.28);
-  ctx.fillStyle = "rgba(20,45,30,.3)";
-  ctx.beginPath(); ctx.ellipse(0, 12, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#263238";
-  ctx.beginPath(); ctx.arc(-23, 9, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(25, 9, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#cfd8dc";
-  ctx.beginPath(); ctx.arc(-23, 9, 4.5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(25, 9, 4.5, 0, Math.PI * 2); ctx.fill();
-  const body = ctx.createLinearGradient(0, -18, 0, 8);
-  body.addColorStop(0, "#26c6da"); body.addColorStop(1, "#00838f");
-  ctx.fillStyle = body;
-  rr(-28, -8, 52, 15, 8); ctx.fill();
-  rr(10, -20, 19, 16, 6); ctx.fill();
-  ctx.fillStyle = "#fff8e1";
-  ctx.beginPath(); ctx.arc(30, -13, 5.5, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#37474f"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(22, -6); ctx.lineTo(29, -24); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(20, -25); ctx.lineTo(34, -25); ctx.stroke();
-  ctx.fillStyle = "#5d4037"; rr(-21, -16, 27, 9, 4.5); ctx.fill();
-  ctx.fillStyle = "#ffb74d"; rr(-38, -24, 17, 19, 4); ctx.fill();  // delivery box
-  ctx.fillStyle = "#e65100"; ctx.fillRect(-38, -16, 17, 4);
+  ctx.translate(s.x, s.y + 12 * z);
+  const a = Math.atan2(Math.sin(angle) * Y_SQUASH, Math.cos(angle));
+  if (Math.cos(angle) < 0) { ctx.scale(-1, 1); ctx.rotate(Math.PI - a); }
+  else ctx.rotate(a);
+  ctx.scale(z * 1.34, z * 1.34);
+  ctx.fillStyle = "rgba(20,45,30,.32)";                  // contact shadow
+  ctx.beginPath(); ctx.ellipse(0, 14, 38, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+  const spin = (x + y) / 16;                             // wheel spokes roll
+  for (const wx of [-24, 26]) {                          // torus wheels
+    ball(wx, 10, 10.5, "#546e7a", "#263238", "#10181d");
+    ball(wx, 10, 6.4, "#eceff1", "#b0bec5", "#607d8b");
+    ctx.strokeStyle = "#455a64"; ctx.lineWidth = 1.7;
+    for (let i = 0; i < 5; i++) {
+      const t = spin + i * Math.PI * 2 / 5;
+      ctx.beginPath(); ctx.moveTo(wx, 10);
+      ctx.lineTo(wx + Math.cos(t) * 5.6, 10 + Math.sin(t) * 5.6); ctx.stroke();
+    }
+    ball(wx, 10, 2.2, "#fff8e1", "#ffd54f", "#c17900");
+  }
+  /* extruded body in the repaint colour, cylindrical shading */
+  const bg = ctx.createLinearGradient(0, -22, 0, 10);
+  bg.addColorStop(0, "rgba(255,255,255,.55)"); bg.addColorStop(.35, paint);
+  bg.addColorStop(1, "rgba(0,0,0,.38)");
+  ctx.fillStyle = paint;
+  ctx.beginPath();
+  ctx.moveTo(-30, 2); ctx.quadraticCurveTo(-32, -10, -16, -12);
+  ctx.lineTo(8, -11); ctx.quadraticCurveTo(24, -10, 27, 2);
+  ctx.quadraticCurveTo(10, 9, -12, 8); ctx.quadraticCurveTo(-27, 8, -30, 2);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = "rgba(38,50,56,.4)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = paint;                                 // front shield
+  ctx.beginPath();
+  ctx.moveTo(14, 4); ctx.quadraticCurveTo(30, -2, 31, -20);
+  ctx.quadraticCurveTo(22, -26, 15, -18); ctx.quadraticCurveTo(11, -4, 14, 4);
+  ctx.closePath(); ctx.fill(); ctx.fillStyle = bg; ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.5)";                // body highlight streak
+  ctx.beginPath(); ctx.ellipse(-8, -8, 15, 3, -.08, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#37474f"; rr(-8, 3, 22, 5, 2.5); ctx.fill();   // floorboard
+  /* seat as an extruded box + chrome exhaust */
+  box3d(-22, -17, 27, 8, 5, "#5d4037", "#8d6e63", "#3e2723");
+  const cg = ctx.createLinearGradient(0, 2, 0, 10);
+  cg.addColorStop(0, "#eceff1"); cg.addColorStop(.5, "#90a4ae"); cg.addColorStop(1, "#455a64");
+  ctx.fillStyle = cg; rr(-34, 3, 20, 6, 3); ctx.fill();
+  ctx.fillStyle = "#263238"; ctx.beginPath(); ctx.arc(-34, 6, 2.6, 0, Math.PI * 2); ctx.fill();
+  /* delivery box: three shaded faces + stripe + parcel mark */
+  box3d(-42, -30, 19, 21, 7, "#ffb74d", "#ffe0b2", "#e65100");
+  ctx.fillStyle = "#e65100"; ctx.fillRect(-42, -21, 19, 4.5);
+  ctx.fillStyle = "#fff8e1"; ctx.font = "800 10px system-ui"; ctx.textAlign = "center";
+  ctx.fillText("✉", -32.5, -11);
+  /* steering column, grips, mirrors, glowing headlight */
+  capsule(24, -8, 30, -27, 4.6, "#37474f");
+  capsule(21, -28, 37, -28, 4.2, "#263238");
+  ball(21, -28, 3, "#78909c", "#37474f", "#16222a");
+  ball(37, -28, 3, "#78909c", "#37474f", "#16222a");
+  capsule(27, -28, 22, -38, 2.2, "#607d8b");
+  ball(21, -40, 4.6, "#e1f5fe", "#90caf9", "#455a64");
+  const lg = ctx.createRadialGradient(31, -18, 1, 31, -18, 13);
+  lg.addColorStop(0, "rgba(255,248,180,.95)"); lg.addColorStop(1, "rgba(255,213,79,0)");
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(31, -18, 13, 0, Math.PI * 2); ctx.fill();
+  ball(31, -18, 5.4, "#fffde7", "#fff59d", "#f9a825");
   ctx.restore();
 }
 

@@ -1,9 +1,9 @@
 "use strict";
 /* features5.js — v5 best-of open-world systems, adapted original:
-   companion courier cat (Y pet), Arunika Post social feed (P),
+   companion courier cat (Y pet), Arunika Post social feed (X),
    lost parcels on the road, depot base upgrade (U at harbor),
    scooter customization (K), kite festival, checkpoint race (R),
-   fishing minigame (N). Inspired by research, no copied assets. */
+   fishing minigame (Z). Inspired by research, no copied assets. */
 (function () {
   const S = ARUNIKA.state;
   const HARBOR = byName["Tidebell Harbor"];
@@ -98,27 +98,27 @@
         ARUNIKA.unlock("angler");
         ARUNIKA.toast("🎣 Caught a silver mullet! +12 coins, energy full. (" + v.fishCaught + " fish)", 3.4);
         ARUNIKA.sfx && ARUNIKA.sfx("star");
-      } else ARUNIKA.toast("🎣 It slipped away… reel with N when the bobber dips (0.8–1.4s).", 3);
+      } else ARUNIKA.toast("🎣 It slipped away… reel with Z when the bobber dips (0.8–1.4s).", 3);
       return;
     }
     const nearWater = !onIsland(S.player.x, S.player.y, 10) ||
       LANDMARKS.some(l => (l.kind === "harbor" || /Cove|Falls|Lake/.test(l.name)) &&
         ARUNIKA.dist(S.player, l) < 260);
-    if (!nearWater) { ARUNIKA.toast("🎣 Fish near water — harbor, cove or falls. Press N to cast.", 2.8); return; }
+    if (!nearWater) { ARUNIKA.toast("🎣 Fish near water — harbor, cove or falls. Press Z to cast.", 2.8); return; }
     v.fish = { at: S.elapsed };
-    ARUNIKA.toast("🎣 Cast! Press N again when the bobber dips…", 2.6);
+    ARUNIKA.toast("🎣 Cast! Press Z again when the bobber dips…", 2.6);
     ARUNIKA.sfx && ARUNIKA.sfx("click");
   }
   window.addEventListener("keydown", (e) => {
     if (e.repeat || S.paused || S.finished) return;
     const k = e.key.toLowerCase();
-    if (k === "p") { toggleFeed(); return; }
+    if (k === "x") { toggleFeed(); return; }
     if (S.journal) return;
     if (k === "y") petCat();
     if (k === "u") upgradeDepot();
     if (k === "k") cycleColor();
     if (k === "r") startRace();
-    if (k === "n") fish();
+    if (k === "z") fish();
   });
   function step(dt) {
     init();
@@ -140,7 +140,7 @@
     if (S.stars > v.lastStars) {
       const gained = S.stars - v.lastStars; v.lastStars = S.stars;
       v.feedLikes += gained * 7;
-      post("📦 Another parcel delivered " + "★".repeat(gained) + " — islanders liked it! (P feed)");
+      post("📦 Another parcel delivered " + "★".repeat(gained) + " — islanders liked it! (X feed)");
     }
     /* lost parcels appear on roads; return for likes + coins */
     if (!v.lost && S.elapsed > v.nextLost) {
@@ -251,21 +251,79 @@
         ctx.font = "26px system-ui"; ctx.textAlign = "center"; ctx.fillText("🏁", x, y - 18);
       });
     }
-    /* companion cat Miso */
+    /* companion cat Miso: shaded 3D-style sprite, animated tail/legs */
     draw(v.cat.x, v.cat.y, (x, y) => {
-      const bob = Math.abs(Math.sin(v.cat.phase)) * 4;
-      ctx.font = "27px system-ui"; ctx.textAlign = "center";
-      ctx.fillText("🐱", x, y - 4 - bob);
+      const bob = Math.abs(Math.sin(v.cat.phase)) * 3.5;
+      const f = S.player.x >= v.cat.x ? 1 : -1;
+      const wag = Math.sin(S.elapsed * 5.4) * 7;
+      ctx.fillStyle = "rgba(20,45,30,.3)";
+      ctx.beginPath(); ctx.ellipse(x, y + 9, 21, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 6; ctx.lineCap = "round";  // tail
+      ctx.beginPath(); ctx.moveTo(x - 15 * f, y - 8 - bob);
+      ctx.quadraticCurveTo(x - 28 * f, y - 22 - bob + wag, x - 24 * f, y - 36 - bob + wag);
+      ctx.stroke();
+      ctx.strokeStyle = "#a04000"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(x - 25 * f, y - 30 - bob + wag);
+      ctx.lineTo(x - 21 * f, y - 28 - bob + wag); ctx.stroke();
+      for (const lx of [-11, 9]) {                                            // legs+paws
+        const step = Math.sin(v.cat.phase + (lx < 0 ? 0 : Math.PI)) * 4;
+        ctx.strokeStyle = "#d35400"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(x + lx, y - 4 - bob);
+        ctx.lineTo(x + lx + step, y + 7); ctx.stroke();
+        ctx.fillStyle = "#fff3e0";
+        ctx.beginPath(); ctx.ellipse(x + lx + step + 2 * f, y + 8, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      const bg2 = ctx.createRadialGradient(x - 7, y - 20 - bob, 3, x, y - 10 - bob, 26);
+      bg2.addColorStop(0, "#ffcc80"); bg2.addColorStop(.55, "#fb8c00"); bg2.addColorStop(1, "#bf360c");
+      ctx.fillStyle = bg2;                                                    // body
+      ctx.beginPath(); ctx.ellipse(x, y - 11 - bob, 19, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(160,64,0,.65)"; ctx.lineWidth = 2.6;            // stripes
+      for (const sx of [-8, -1, 6]) {
+        ctx.beginPath(); ctx.moveTo(x + sx, y - 22 - bob);
+        ctx.quadraticCurveTo(x + sx + 2, y - 14 - bob, x + sx, y - 6 - bob); ctx.stroke();
+      }
+      ctx.fillStyle = "#ffd54f";                                              // mini satchel
+      ctx.fillRect(x - 6, y - 16 - bob, 12, 10);
+      ctx.fillStyle = "#e65100"; ctx.fillRect(x - 6, y - 12 - bob, 12, 3);
+      const hx = x + 16 * f, hy2 = y - 24 - bob;                              // head sphere
+      for (const e of [-1, 1]) {                                              // ears
+        ctx.fillStyle = "#fb8c00";
+        ctx.beginPath(); ctx.moveTo(hx + e * 9 - 5, hy2 - 7);
+        ctx.lineTo(hx + e * 10, hy2 - 19); ctx.lineTo(hx + e * 9 + 6, hy2 - 6);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f8bbd0";
+        ctx.beginPath(); ctx.moveTo(hx + e * 9 - 2, hy2 - 8);
+        ctx.lineTo(hx + e * 10, hy2 - 15); ctx.lineTo(hx + e * 9 + 3, hy2 - 7);
+        ctx.closePath(); ctx.fill();
+      }
+      const hg2 = ctx.createRadialGradient(hx - 5, hy2 - 6, 2, hx, hy2, 16);
+      hg2.addColorStop(0, "#ffe0b2"); hg2.addColorStop(.55, "#ffa726"); hg2.addColorStop(1, "#d84315");
+      ctx.fillStyle = hg2;
+      ctx.beginPath(); ctx.arc(hx, hy2, 12.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff3e0";                                              // muzzle
+      ctx.beginPath(); ctx.ellipse(hx + 3 * f, hy2 + 5, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+      for (const e of [-1, 1]) {                                              // eyes
+        const ex = hx + (e * 4.6 + 2 * f);
+        ctx.fillStyle = "#1b5e20";
+        ctx.beginPath(); ctx.ellipse(ex, hy2 - 1, 2.5, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(ex - .7, hy2 - 2.4, .9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#e91e63";                                              // nose+mouth
+      ctx.beginPath(); ctx.moveTo(hx + 3 * f - 2.4, hy2 + 3.4);
+      ctx.lineTo(hx + 3 * f + 2.4, hy2 + 3.4); ctx.lineTo(hx + 3 * f, hy2 + 6);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.1;         // whiskers
+      for (const wy of [3, 6]) {
+        ctx.beginPath(); ctx.moveTo(hx + 6 * f, hy2 + wy);
+        ctx.lineTo(hx + 17 * f, hy2 + wy - 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(hx, hy2 + wy);
+        ctx.lineTo(hx - 11 * f, hy2 + wy - 2); ctx.stroke();
+      }
       if (ARUNIKA.dist(S.player, v.cat) < 150)
-        ARUNIKA.text("Miso · Y pet", x, y - 36 - bob, 11, "#ffe0ec", "center", 700);
+        ARUNIKA.text("Miso · Y pet", x, y - 48 - bob, 11, "#ffe0ec", "center", 700);
     });
-    /* scooter paint swatch follows the scooter */
-    const sc = S.riding ? S.player : S.scooter;
-    draw(sc.x, sc.y, (x, y) => {
-      ctx.fillStyle = COLORS[v.colorIdx][1];
-      ctx.beginPath(); ctx.arc(x + 16, y - 30, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff8e7"; ctx.lineWidth = 1.5; ctx.stroke();
-    });
+    /* scooter body itself carries the repaint colour (render.js) */
     /* fishing bobber */
     if (v.fish) draw(S.player.x + 46, S.player.y + 26, (x, y) => {
       const dip = ((S.elapsed - v.fish.at) % 2) > 0.8 && ((S.elapsed - v.fish.at) % 2) < 1.4;
@@ -295,7 +353,7 @@
       ctx.fillStyle = "rgba(20,26,48,.92)";
       if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(fx, fy, fw, 196, 16); ctx.fill(); }
       else ctx.fillRect(fx, fy, fw, 196);
-      ARUNIKA.text("📰 Arunika Post  ·  ♥ " + v.feedLikes + " likes  ·  P close",
+      ARUNIKA.text("📰 Arunika Post  ·  ♥ " + v.feedLikes + " likes  ·  X close",
         w / 2, fy + 28, 15, "#ffd54f", "center", 800);
       v.feed.forEach((line, i) =>
         ARUNIKA.text(line.slice(0, 58), fx + 18, fy + 58 + i * 23, 12.5, "#fff8e7", "left", 600));

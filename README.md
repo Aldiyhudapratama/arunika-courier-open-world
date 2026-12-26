@@ -16,7 +16,11 @@ v5 adds best-of systems from big open worlds, adapted original: Miso the
 companion courier cat who meows near lost parcels, the Arunika Post social
 feed with likes, lost parcels to return, a depot base you upgrade at the
 harbor, scooter repainting, a kite festival, an 8-gate checkpoint race,
-and a fishing timing minigame. An adaptive procedural soundtrack
+and a fishing timing minigame. Characters are volumetric 3D-style sprites drawn on canvas: shaded
+spherical heads, extruded courier backpack and delivery box, a flowing
+scarf, animated limbs and a detailed scooter (spoked wheels, mirrors,
+chrome exhaust) whose repaint colour really covers the body; Miso is a
+shaded 3D-style cat, not an emoji. An adaptive procedural soundtrack
 (no audio files) follows the island day — Island Morning, Market
 Groove, Golden Hour, Lantern Night and a Rainy Ride mood, a touch
 faster while riding fast.
@@ -73,7 +77,7 @@ Finish all six deliveries to complete the day. Each delivery earns a 1–3 star
 rating from parcel condition; coins, starfruit, discoveries and time remaining
 decide your grade — from "Sleepy Postman" to "Legend of Arunika". Your best
 score is saved in the browser. Press **J** any time for the courier journal
-(deliveries, discoveries, 11 achievements), follow the compass strip to your
+(deliveries, discoveries, 22 achievements), follow the compass strip to your
 target, and when the day is done press **G** for an endless shift of generated
 deliveries between random landmarks.
 
@@ -86,6 +90,8 @@ deliveries between random landmarks.
 - `game/js/audio.js` — procedural WebAudio sounds + adaptive soundtrack
 - `game/js/render.js` — horizon/sky, terrain, landmark structures, characters, weather
 - `game/js/hud.js` — quest card, route chip, minimap, full map, end card
+- `game/js/features.js` — guiding wind, glider, cooking, reputation, events, wildlife, shrines, signposts
+- `game/js/features5.js` — Miso companion, Post feed, lost parcels, depot, paint, festival, race, fishing
 - `game/js/main.js` — camera with lookahead, day clock, NPCs, starfall, main loop
 - `main.ts` — entry dossier for the make.fun bounty kit
 - `vendor/makefun-game.ts` — vendored make.fun game kit (byte-identical)
@@ -94,5 +100,5 @@ deliveries between random landmarks.
 Built by an AI agent for make.fun's "Make the best open world game"
 bounty, $175 in USDC.
 
-- **Y** pet Miso · **P** Arunika Post feed · **U** upgrade depot (harbor) · **K** repaint scooter · **R** checkpoint race · **N** fish near water
+- **Y** pet Miso · **X** Arunika Post feed · **U** upgrade depot (harbor) · **K** repaint scooter · **R** checkpoint race · **Z** fish near water
 - **O** music on/off · **I** cycle soundtrack track (Auto adaptive → Island Morning → Market Groove → Lantern Night); touch ♪/Track buttons on mobile. Music ducks while paused or reading the journal, and your choice is remembered.
