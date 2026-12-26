@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/Aldiyhudapratama/arunika-courier-open-world/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/Aldiyhudapratama/arunika-courier-open-world/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
-An offline island open-world courier game in an oblique 2.5D view: a layered
+A multiplayer island open-world courier game (also fully playable offline/solo) in an oblique 2.5D view: a layered
 horizon with distant landmarks, a river with bridges, rice terraces, a lake,
 forest belts and salt pans. You are Arunika's new courier — pick up parcels at
 twelve landmarks, walk or ride your scooter between villages, choose your
@@ -28,8 +28,27 @@ faster while riding fast.
 ## Play
 
 Open `game/index.html` in any modern browser (or serve `game/` statically).
-No build step, no network, no dependencies — the whole island is drawn on
-one canvas from the files under `game/js/`.
+No build step and no dependencies — the whole island is drawn on
+one canvas from the files under `game/js/`, and solo play needs no network.
+
+## Multiplayer & chat (v7)
+
+Other couriers appear in your world with nameplates and chat bubbles;
+their position, scooter and parcel sync live.
+
+- **Enter** (or the 💬 button) — **global chat**: everyone on the island
+  reads it. Click a courier's name, use the ✉️ Private tab, or type
+  `/w Name message` for a **private DM** only they can read.
+- **Same device**: open the game in another tab/window — it joins your
+  island instantly (BroadcastChannel), no setup.
+- **Friend on another device, online**: Online tab → *Create invite
+  code*, send it to your friend; they paste it under *Join with invite*
+  and send back the reply code; paste that and *Connect*. Positions and
+  chat then flow peer-to-peer (WebRTC) — no account, no game server.
+- **Always-on global island**: run `server/relay.mjs` on any VPS
+  (`npm install ws && node server/relay.mjs`) and open the game with
+  `?relay=wss://your-host` (or paste the URL in the Online tab). Every
+  visitor then meets in one global world with global + private chat.
 
 - **WASD / arrow keys** — walk (or ride, once mounted); **Shift** sprints
 - **E** — interact: pick up / deliver a parcel, mount or leave the scooter, talk to villagers (they hint where hidden places sparkle)
@@ -77,7 +96,7 @@ Finish all six deliveries to complete the day. Each delivery earns a 1–3 star
 rating from parcel condition; coins, starfruit, discoveries and time remaining
 decide your grade — from "Sleepy Postman" to "Legend of Arunika". Your best
 score is saved in the browser. Press **J** any time for the courier journal
-(deliveries, discoveries, 22 achievements), follow the compass strip to your
+(deliveries, discoveries, 25 achievements), follow the compass strip to your
 target, and when the day is done press **G** for an endless shift of generated
 deliveries between random landmarks.
 
@@ -92,6 +111,8 @@ deliveries between random landmarks.
 - `game/js/hud.js` — quest card, route chip, minimap, full map, end card
 - `game/js/features.js` — guiding wind, glider, cooking, reputation, events, wildlife, shrines, signposts
 - `game/js/features5.js` — Miso companion, Post feed, lost parcels, depot, paint, festival, race, fishing
+- `game/js/online.js` — multiplayer presence, global/private chat, WebRTC invites, relay client
+- `server/relay.mjs` — optional always-on global relay (Node + `ws`)
 - `game/js/main.js` — camera with lookahead, day clock, NPCs, starfall, main loop
 - `main.ts` — entry dossier for the make.fun bounty kit
 - `vendor/makefun-game.ts` — vendored make.fun game kit (byte-identical)

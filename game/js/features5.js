@@ -110,6 +110,7 @@
     ARUNIKA.sfx && ARUNIKA.sfx("click");
   }
   window.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; // typing in chat
     if (e.repeat || S.paused || S.finished) return;
     const k = e.key.toLowerCase();
     if (k === "x") { toggleFeed(); return; }

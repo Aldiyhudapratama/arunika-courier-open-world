@@ -95,6 +95,7 @@
     ARUNIKA.sfx && ARUNIKA.sfx("star");
   }
   window.addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; // typing in chat
     if (e.repeat || S.paused || S.finished || S.journal) return;
     const k = e.key.toLowerCase();
     if (k === "q") guidingWind();

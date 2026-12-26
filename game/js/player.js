@@ -113,6 +113,7 @@ ARUNIKA.dist = dist;
 /* ---------- keyboard ---------- */
 const keys = {};
 window.addEventListener("keydown", (e) => {
+  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; // typing in chat
   const k = e.key.toLowerCase();
   keys[k] = true;
   state.started = true;
