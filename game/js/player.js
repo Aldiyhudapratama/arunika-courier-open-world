@@ -356,6 +356,9 @@ const TERRAIN_SPEED = { road: 1.12, bridge: 1.05, grass: 0.92, salt: 0.9, forest
 
 function stepPlayer(dt) {
   const p = state.player;
+  if (!onIsland(p.x, p.y, 46)) { // never strand the courier in the sea
+    const land = safeLand(p.x, p.y); p.x = land.x; p.y = land.y; p.vx = 0; p.vy = 0;
+  }
   let mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let my = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
   if (touchVec.x || touchVec.y) { mx = touchVec.x; my = touchVec.y; }
