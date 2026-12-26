@@ -122,8 +122,35 @@ function drawHUD() {
   if (!narrow || state.showMap) drawMap();
   drawCompass();
   drawEdgeArrows();
+  drawDeliveryCard();
   if (state.journal) drawJournal();
   if (!state.started) drawStartCard();
+}
+
+
+/* Delivery close-up card (v8): the core-loop payoff on screen —
+   stars, pay, Post likes and which route earned it. */
+function drawDeliveryCard() {
+  const c = state.deliveryCard;
+  if (!c || state.elapsed > c.until || state.finished || state.journal) return;
+  const { w: viewW, h: viewH } = ARUNIKA.view();
+  const w = Math.min(540, viewW - 32), h = 158;
+  const x = (viewW - w) / 2, y = viewH - h - 96;
+  panel(x, y, w, h, 0.96);
+  text("✅ Delivered!", x + 26, y + 40, 27, "#ffd54f", "left", 800);
+  text("★".repeat(c.rating) + "☆".repeat(3 - c.rating), x + w - 26, y + 42, 30,
+       "#ffd54f", "right", 800);
+  text("📦 " + c.cargo + "  →  " + c.to, x + 26, y + 72, 16.5, "#fff8e1", "left", 700);
+  const routeCol = c.route === "SHORTCUT" ? "#f48fb1" : "#ffe082";
+  text("🪙 +" + c.pay + " coins" + (c.shortcutBonus ? " (incl. +15 shortcut bonus)" : "") +
+       (c.repair ? " (−" + c.repair + " repair)" : ""),
+       x + 26, y + 100, 15.5, "#c8e6c9", "left", 700);
+  text("♥ +" + c.likes + " Arunika Post likes", x + w - 26, y + 100, 15.5, "#f8bbd0", "right", 700);
+  text(c.rating === 3 ? "“Perfect condition — thank you, courier!”" :
+       c.rating === 2 ? "“A little scuffed, but it made it. Thanks!”" :
+                        "“It survived the shortcut… barely.”",
+       x + 26, y + 128, 15, "#fff8e1", "left", 600);
+  text("via " + c.route, x + w - 26, y + 128, 14, routeCol, "right", 800);
 }
 
 /* Compass strip: cardinal ticks + gold marker for the quest
@@ -304,26 +331,37 @@ function drawEndCard() {
   const bonus = timeBonus();
   const score = state.coins + taken * 5 + state.discovered * 10 + bonus;
   const grade = score >= 470 ? "🏆 Legend of Arunika"
-    : score >= 390 ? "Swift Island Courier"
-    : score >= 310 ? "Reliable Postman" : "Sleepy Postman";
-  ctx.fillStyle = "rgba(4,26,20,.62)"; ctx.fillRect(0, 0, viewW, viewH);
-  const ecw = Math.min(620, viewW - 24);
-  panel(viewW / 2 - ecw / 2, viewH / 2 - 180, ecw, 360, 0.97);
-  text("🌅 Day complete!", viewW / 2, viewH / 2 - 122, 38, "#ffd54f", "center", 800);
-  text("6/6 parcels delivered across Arunika", viewW / 2, viewH / 2 - 72, 19, "#fff8e1", "center", 600);
-  text("🪙 Coins " + state.coins + " · ⭐ Starfruit " + taken + "/26 (+" + taken * 5 + ")" +
-       " · ✨ Discoveries " + state.discovered + "/8 (+" + state.discovered * 10 + ")",
-       viewW / 2, viewH / 2 - 32, 18, "#c8e6c9", "center", 700);
+    : score >= 390 ? "⭐ Swift Island Courier"
+    : score >= 310 ? "📦 Reliable Postman" : "😴 Sleepy Postman";
   const gotAch = ACHIEVEMENTS.filter((a) => state.achievements[a.id]).length;
-  text("★ Delivery stars " + state.stars + "/18 · 🏅 Achievements " + gotAch + "/" + ACHIEVEMENTS.length +
-       (state.bestScore ? " · Best " + Math.max(state.bestScore, score) : ""),
-       viewW / 2, viewH / 2 + 34, 16, "#ffe082", "center", 700);
-  text("Time " + fmtTime(state.elapsed) + " · time-left bonus +" + bonus + " · Score " + score,
-       viewW / 2, viewH / 2 + 4, 18, "#c8e6c9", "center", 700);
-  text(grade, viewW / 2, viewH / 2 + 58, 31, "#fff8e1", "center", 800);
+  const likes = (state.v5 ? state.v5.feedLikes : 0) + (state.v4 ? state.v4.likes : 0);
+  ctx.fillStyle = "rgba(4,26,20,.62)"; ctx.fillRect(0, 0, viewW, viewH);
+  const ecw = Math.min(720, viewW - 24), ech = Math.min(470, viewH - 24);
+  const ex = viewW / 2 - ecw / 2, ey = viewH / 2 - ech / 2;
+  panel(ex, ey, ecw, ech, 0.97);
+  text("🌅 Day complete — 6/6 parcels delivered!", viewW / 2, ey + 48, 26, "#ffd54f", "center", 800);
+  text(grade, viewW / 2, ey + 96, 40, "#fff8e1", "center", 800);
+  const starRow = state.ratings.map((r) => "★".repeat(r)).join("  ");
+  text(starRow || "★", viewW / 2, ey + 132, 24, "#ffd54f", "center", 800);
+  const stats = [
+    ["📦 Deliveries", "6/6"], ["★ Stars", state.stars + "/18"], ["🪙 Coins", String(state.coins)],
+    ["✨ Discoveries", state.discovered + "/8"], ["🏅 Achievements", gotAch + "/" + ACHIEVEMENTS.length],
+    ["♥ Post likes", String(likes)],
+    ["⭐ Starfruit", taken + "/26"], ["⏱ Time", fmtTime(state.elapsed)], ["🏆 Score", String(score)],
+  ];
+  const cols = 3, bw = (ecw - 64) / cols, bh = 62;
+  stats.forEach(([label, val], i) => {
+    const bx = ex + 24 + (i % cols) * (bw + 8), by = ey + 152 + Math.floor(i / cols) * (bh + 10);
+    ctx.fillStyle = "rgba(255,255,255,.10)";
+    rr(bx, by, bw, bh, 12); ctx.fill();
+    text(label, bx + bw / 2, by + 24, 13.5, "#c8e6c9", "center", 700);
+    text(val, bx + bw / 2, by + 50, 22, "#fff8e1", "center", 800);
+  });
+  text("Time-left bonus +" + bonus + (state.bestScore ? " · Best score " + Math.max(state.bestScore, score) : ""),
+       viewW / 2, ey + ech - 56, 15.5, "#ffe082", "center", 700);
   text(ARUNIKA.isTouch ? "Tap E to ride another day"
        : "G = endless shift (new parcels) · R = ride another day",
-       viewW / 2, viewH / 2 + 126, 17, "#a5d6a7", "center", 700);
+       viewW / 2, ey + ech - 26, 16, "#a5d6a7", "center", 700);
 }
 /* Off-screen target arrows (all screen sizes): gold/magenta for
    the quest target by route mode, blue for the starfall shard. */
@@ -354,16 +392,17 @@ function drawEdgeArrows() {
    (which also unlocks audio). */
 function drawStartCard() {
   const { w: viewW, h: viewH } = ARUNIKA.view();
-  const w = Math.min(560, viewW - 32), h = 252;
+  const w = Math.min(600, viewW - 32), h = 292;
   const x = (viewW - w) / 2, y = viewH / 2 - h / 2;
   panel(x, y, w, h, 0.96);
   text("🌴 ARUNIKA COURIER", viewW / 2, y + 42, 30, "#ffd54f", "center", 800);
   text("Deliver 6 parcels across the island before the day ends.", viewW / 2, y + 82, 16.5, "#fff8e1", "center", 600);
-  text("🛵 WASD ride · E pick up / deliver / talk", viewW / 2, y + 118, 15.5, "#c8e6c9", "center", 700);
-  text("F: golden safe road vs magenta risky shortcut (+15 bonus)", viewW / 2, y + 146, 15.5, "#c8e6c9", "center", 700);
-  text("M map · J journal · T skip time · click sets a waypoint", viewW / 2, y + 174, 15.5, "#c8e6c9", "center", 700);
+  text("🛵 Scooter · 🐱 Miso the courier cat · 🌍 chat & ride with friends", viewW / 2, y + 108, 15, "#ffe082", "center", 700);
+  text("🛵 WASD ride · E pick up / deliver / talk", viewW / 2, y + 142, 15.5, "#c8e6c9", "center", 700);
+  text("F: golden safe road vs magenta risky shortcut (+15 bonus)", viewW / 2, y + 170, 15.5, "#c8e6c9", "center", 700);
+  text("M map · J journal · Enter global chat · click sets a waypoint", viewW / 2, y + 198, 15.5, "#c8e6c9", "center", 700);
   text(ARUNIKA.isTouch ? "Tap to start" : "Press any key or click to start",
-       viewW / 2, y + 216, 17, "#ffe082", "center", 800);
+       viewW / 2, y + 248, 17, "#ffe082", "center", 800);
 }
 
 ARUNIKA.drawHUD = drawHUD;

@@ -71,6 +71,7 @@ function resetGame() {
   state.endlessDone = 0;
   state.padVec = { x: 0, y: 0 };    // gamepad left stick
   state.toastQueue = [];
+  state.deliveryCard = null;        // close-up card after each delivery (v8)
   try { state.bestScore = +(localStorage.getItem("arunika-best") || 0); }
   catch (e) { state.bestScore = 0; }
   QUESTS.length = 6;                // drop generated endless quests
@@ -313,6 +314,11 @@ function deliver(q) {
   if (q.endless) { state.endlessDone++; if (state.endlessDone >= 3) unlock("endless-3"); }
   state.questIndex++;
   ARUNIKA.sfx && ARUNIKA.sfx("deliver");
+  state.deliveryCard = {
+    cargo: q.cargo, to: q.to, rating, pay, shortcutBonus, repair,
+    likes: rating * 7, route: shortcutBonus ? "SHORTCUT" : "SAFE ROAD",
+    until: state.elapsed + 6,
+  };
   let msg = "✅ Delivered " + "★".repeat(rating) + "☆".repeat(3 - rating) + "! +" + pay + " coins";
   if (shortcutBonus) msg += " (incl. +15 shortcut bonus)";
   if (repair) msg += " (−" + repair + " parcel repair)";

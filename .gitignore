@@ -1,14 +1,12 @@
-out/
-output/
 node_modules/
-.DS_Store
-# Internal submission checklist — keep local, do not publish
-SUBMIT.md
-# Secrets — never commit
+dist/
+build/
 .env
 .env.*
 !.env.example
-*.key
-*.pem
-wallet.json
-.bot-state.json
+*.log
+.DS_Store
+.vercel
+.next
+out/
+coverage/
