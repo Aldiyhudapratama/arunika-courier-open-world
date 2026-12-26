@@ -76,8 +76,9 @@
     if (!names.length) { ARUNIKA.toast("Visit a landmark shrine first to unlock fast-travel (L).", 3); return; }
     const cur = names.findIndex(n => ARUNIKA.dist(S.player, byName[n]) < 120);
     const dest = byName[names[(cur + 1) % names.length]];
-    S.player.x = dest.x + 60; S.player.y = dest.y + 60; S.player.vx = S.player.vy = 0;
-    if (!S.riding) { S.scooter.x = dest.x + 95; S.scooter.y = dest.y + 75; }
+    const land = safeLand(dest.x + 60, dest.y + 60);
+    S.player.x = land.x; S.player.y = land.y; S.player.vx = S.player.vy = 0;
+    if (!S.riding) { const sl = safeLand(dest.x + 95, dest.y + 75); S.scooter.x = sl.x; S.scooter.y = sl.y; }
     ARUNIKA.snapCamera && ARUNIKA.snapCamera();
     ARUNIKA.toast("⛩ Shrine fast-travel → " + dest.name + " (" + names.length + " shrines unlocked).", 3.2);
     ARUNIKA.sfx && ARUNIKA.sfx("discover");
@@ -126,8 +127,18 @@
       v.altitude += (up ? 42 : -13) * dt;
       if (up && v.altitude > 70) ARUNIKA.unlock("wind-rider");
       const sp = Math.hypot(p.vx, p.vy);
-      if (sp > 20) { p.x += p.vx * dt * 0.85; p.y += p.vy * dt * 0.85; }
-      if (v.altitude <= 0) { v.gliding = false; v.altitude = 0; ARUNIKA.toast("🪁 Glider touched down.", 1.8); }
+      if (sp > 20) {
+        const gx = p.x + p.vx * dt * 0.85, gy = p.y + p.vy * dt * 0.85;
+        if (onIsland(gx, gy, 46)) { p.x = gx; p.y = gy; }
+        else if (onIsland(gx, p.y, 46)) { p.x = gx; p.vy = 0; }
+        else if (onIsland(p.x, gy, 46)) { p.y = gy; p.vx = 0; }
+        else { p.vx = 0; p.vy = 0; }
+      }
+      if (v.altitude <= 0) {
+        v.gliding = false; v.altitude = 0;
+        const land = safeLand(p.x, p.y); p.x = land.x; p.y = land.y;
+        ARUNIKA.toast("🪁 Glider touched down.", 1.8);
+      }
       v.altitude = Math.min(130, v.altitude);
     }
     /* shrines unlock by visiting landmarks */
@@ -139,7 +150,8 @@
     /* dynamic help event */
     if (!v.event && S.elapsed > v.nextEvent) {
       const lm = LANDMARKS[Math.floor(rand() * LANDMARKS.length)];
-      v.event = { x: lm.x + 90, y: lm.y + 60, name: lm.name, until: S.elapsed + 80 };
+      const el = safeLand(lm.x + 90, lm.y + 60);
+      v.event = { x: el.x, y: el.y, name: lm.name, until: S.elapsed + 80 };
       ARUNIKA.toast("🆘 A villager near " + lm.name + " needs help — reach the marker in 80s for +25 coins!", 5);
     }
     if (v.event) {

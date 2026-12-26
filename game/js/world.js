@@ -94,6 +94,23 @@ function onIsland(x, y, margin) {
 }
 ARUNIKA.onIsland = onIsland;
 
+/* Nearest walkable point: pull a coastal/sea point toward the
+   island centre until it is on land (margin matches movement).
+   Used by fast-travel, events and glider landing so the courier
+   can never be stranded in the sea (Coral Lighthouse sits past
+   the walkable ellipse). */
+function safeLand(x, y) {
+  if (onIsland(x, y, 46)) return { x, y };
+  let lo = 0, hi = 1; // lo = sea side, hi = centre side
+  for (let i = 0; i < 24; i++) {
+    const t = (lo + hi) / 2;
+    const px = x + (WORLD.cx - x) * t, py = y + (WORLD.cy - y) * t;
+    if (onIsland(px, py, 46)) hi = t; else lo = t;
+  }
+  return { x: x + (WORLD.cx - x) * hi, y: y + (WORLD.cy - y) * hi };
+}
+ARUNIKA.safeLand = safeLand;
+
 function distToSegment(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
