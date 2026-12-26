@@ -1,8 +1,12 @@
 // Arunika Courier — make.fun bounty entry point.
 //
-// The game itself is game/index.html: one offline file holding an island
-// open world (12 landmarks, 6 courier quests, walk + scooter, NPC
-// villagers, a day-night cycle, rain, and a minimap).
+// The game itself lives under game/: index.html plus js/ modules split
+// by job (world, quests, player, audio, render, hud, main) holding an
+// island open world (12 landmarks, 6 courier quests with safe-road vs
+// shortcut route choice, walk + scooter, discoveries, talkative NPC
+// villagers, a quest journal with achievements and star ratings, an
+// endless delivery shift, gamepad support, a day-night cycle, rain,
+// and a terrain-true map).
 //
 // The grader runs `node /bot/main.ts` with a read-only bot directory,
 // an unrelated working directory, and an empty output directory. So this
