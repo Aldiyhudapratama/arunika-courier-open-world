@@ -1,5 +1,7 @@
 name: Extract v8
-on: workflow_dispatch
+on:
+  push:
+    branches: [arunika-v8]
 permissions:
   contents: write
 jobs:
