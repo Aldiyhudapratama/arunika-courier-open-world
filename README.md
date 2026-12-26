@@ -25,6 +25,22 @@ shaded 3D-style cat, not an emoji. An adaptive procedural soundtrack
 Groove, Golden Hour, Lantern Night and a Rainy Ride mood, a touch
 faster while riding fast.
 
+## v8 — presentation pass (judge-ready)
+Built from the ranked-entry pattern: hook in 3 seconds, core loop
+visible, close-ups, victory card. No new systems — the island systems
+above are now shown the way they play:
+- **Delivery close-up card** after every parcel: star rating, coins
+  (incl. shortcut bonus / repair), Arunika Post likes, the route that
+  earned it (SAFE ROAD vs SHORTCUT) and the villager's reaction.
+- **Victory card** at day's end: grade (up to 🏆 Legend of Arunika),
+  per-delivery star row and a 9-stat grid — deliveries, stars, coins,
+  discoveries, achievements, Post likes, starfruit, time, score.
+- **Clean HUD**: one-line controls hint; start card leads with the
+  hook — scooter, Miso the courier cat, chat & ride with friends.
+- **Screenshots tell the story in 4 beats**: hero ride with route
+  choice + minimap + friend bubble → delivery close-up → lantern
+  festival night → Legend of Arunika victory card.
+
 ## Play
 
 Open `game/index.html` in any modern browser (or serve `game/` statically).
