@@ -1,0 +1,21 @@
+name: Push v3
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract v3
+        run: |
+          unzip -o arunika-courier-v3.zip
+          rm arunika-courier-v3.zip
+          rm -f screenshots/shot-1-harbor.jpg screenshots/shot-2-golden-route.jpg
+          rm -f .github/workflows/push-v3.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git status --short
+          git commit -m "Arunika Courier v3"
+          git push
